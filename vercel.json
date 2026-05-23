@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "functions": {
+    "api/resolve.js":  { "maxDuration": 15 },
+    "api/discover.js": { "maxDuration": 45 },
+    "api/enrich.js":   { "maxDuration": 45 }
+  }
+}

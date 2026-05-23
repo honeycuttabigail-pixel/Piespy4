@@ -1,0 +1,6 @@
+{
+  "name": "piespy",
+  "version": "2.0.0",
+  "description": "PieSpy — Pizza prospecting tool for Slice",
+  "engines": { "node": "18.x" }
+}

@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PieSpy — Pizza Prospector for Slice</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1C0A2E;--gold:#F9C74F;--teal:#3ECFA8;--red:#FF4F4F;
+  --purple:#9B8FFF;--bg:#0F0A1C;--surface:#1C1230;--border:rgba(255,255,255,.1);
+  --text:#F0EBF8;--muted:rgba(240,235,248,.45);--dim:rgba(240,235,248,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:14px 10px 80px;}
+.app{max-width:440px;margin:0 auto;}
+
+/* HEADER */
+.hdr{background:var(--navy);border-radius:16px 16px 0 0;padding:15px 17px 12px;text-align:center;border:0.5px solid var(--border);}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px;}
+.logo-icon{width:33px;height:33px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-text{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;color:#fff;letter-spacing:-.5px;}
+.logo-text span{color:var(--gold);}
+.tagline{font-size:9px;color:rgba(255,255,255,.25);letter-spacing:2.5px;text-transform:uppercase;margin-bottom:7px;}
+.rainbow{display:flex;height:2px;border-radius:2px;overflow:hidden;width:130px;margin:0 auto;}
+.rb{flex:1;}
+
+/* SEARCH */
+.search-panel{background:var(--surface);border:0.5px solid var(--border);border-top:none;padding:12px 14px;}
+.input-row{display:flex;gap:7px;}
+.city-input{
+  flex:1;height:42px;padding:0 12px;border-radius:9px;
+  border:0.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);
+  font-size:13px;color:var(--text);outline:none;font-family:'DM Sans',sans-serif;
+}
+.city-input::placeholder{color:var(--dim);}
+.city-input:focus{border-color:var(--gold);}
+.loc-btn{
+  width:42px;height:42px;border-radius:9px;border:0.5px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.06);color:var(--dim);cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;
+}
+.loc-btn:hover{border-color:var(--gold);color:var(--gold);}
+.loc-btn.loading{animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hunt-btn{
+  height:42px;padding:0 16px;background:var(--gold);color:var(--navy);
+  border:none;border-radius:9px;font-family:'Syne',sans-serif;
+  font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:opacity .15s;
+}
+.hunt-btn:disabled{opacity:.4;cursor:not-allowed;}
+.input-hint{font-size:10px;color:var(--dim);margin-top:6px;display:flex;align-items:center;gap:5px;}
+.hint-dot{width:3px;height:3px;border-radius:50%;background:var(--gold);}
+.quick-cities{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap;}
+.qc{
+  font-size:10px;padding:3px 9px;border-radius:20px;
+  border:0.5px solid rgba(255,255,255,.12);color:var(--dim);
+  cursor:pointer;background:transparent;font-family:'DM Mono',monospace;transition:all .15s;
+}
+.qc:hover{border-color:var(--gold);color:var(--gold);}
+
+/* SLIDER CARD */
+.slider-card{background:var(--surface);border:0.5px solid var(--border);border-top:none;padding:13px 14px;}
+.sc-title{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:11px;font-family:'DM Mono',monospace;}
+.slider-row{margin-bottom:10px;}
+.slider-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.slider-label{font-size:11px;color:var(--muted);}
+.slider-desc{font-size:9px;color:var(--dim);margin-left:5px;}
+.slider-val{font-size:13px;font-weight:500;color:var(--text);font-family:'DM Mono',monospace;min-width:26px;text-align:right;}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;outline:none;cursor:pointer;}
+#speedRange{background:linear-gradient(to right,var(--red),var(--gold),var(--teal));}
+#fitRange{background:linear-gradient(to right,var(--red),var(--purple),var(--teal));}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--gold);border:2.5px solid var(--navy);cursor:pointer;
+  box-shadow:0 0 0 3px rgba(249,199,79,.25);
+}
+input[type=range]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:var(--gold);border:2.5px solid var(--navy);cursor:pointer;
+}
+
+/* MATRIX */
+.matrix-section{margin-top:12px;}
+.matrix-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.matrix-title{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-family:'DM Mono',monospace;}
+.legend{display:flex;gap:8px;flex-wrap:wrap;}
+.leg-item{display:flex;align-items:center;gap:3px;font-size:9px;color:var(--dim);}
+.leg-dot{width:7px;height:7px;border-radius:50%;}
+.matrix-grid{display:grid;grid-template-columns:14px 1fr;grid-template-rows:1fr 14px;gap:0;height:196px;}
+.y-label{font-size:8px;color:var(--dim);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-family:'DM Mono',monospace;}
+.x-label{font-size:8px;color:var(--dim);text-align:center;grid-column:2;font-family:'DM Mono',monospace;}
+.quad-area{position:relative;border:0.5px solid rgba(255,255,255,.12);border-radius:8px;overflow:hidden;}
+.quad{position:absolute;width:50%;height:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.q-tl{top:0;left:0;background:rgba(29,158,117,.1);}
+.q-tr{top:0;right:0;background:rgba(186,119,23,.08);}
+.q-bl{bottom:0;left:0;background:rgba(136,135,128,.05);}
+.q-br{bottom:0;right:0;background:rgba(255,79,79,.08);}
+.q-name{font-size:8px;font-weight:500;text-align:center;padding:0 3px;line-height:1.2;}
+.q-sub{font-size:7px;text-align:center;padding:0 3px;line-height:1.2;}
+.q-tl .q-name{color:var(--teal);}.q-tl .q-sub{color:rgba(62,207,168,.55);}
+.q-tr .q-name{color:var(--gold);}.q-tr .q-sub{color:rgba(249,199,79,.55);}
+.q-bl .q-name{color:#888;}.q-bl .q-sub{color:rgba(136,136,136,.55);}
+.q-br .q-name{color:var(--red);}.q-br .q-sub{color:rgba(255,79,79,.55);}
+.div-h{position:absolute;top:50%;left:0;right:0;height:0.5px;background:rgba(255,255,255,.12);}
+.div-v{position:absolute;left:50%;top:0;bottom:0;width:0.5px;background:rgba(255,255,255,.12);}
+.solo-dot{
+  position:absolute;width:22px;height:22px;border-radius:50%;
+  border:2.5px solid var(--navy);display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;color:var(--navy);
+  transition:left .35s cubic-bezier(.34,1.56,.64,1),top .35s cubic-bezier(.34,1.56,.64,1);
+  z-index:10;box-shadow:0 0 0 3px rgba(249,199,79,.3);
+}
+.p-dot{
+  position:absolute;width:17px;height:17px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;
+  font-size:7px;font-weight:700;color:#fff;cursor:pointer;z-index:5;
+  font-family:'DM Mono',monospace;
+  transition:left .45s cubic-bezier(.34,1.4,.64,1),top .45s cubic-bezier(.34,1.4,.64,1);
+}
+.p-dot:hover{transform:scale(1.35);z-index:8;}
+.p-dot.sel{border-color:#fff;box-shadow:0 0 0 2.5px var(--gold);transform:scale(1.2);z-index:8;}
+.quad-result{
+  margin-top:9px;padding:9px 11px;border-radius:9px;border:0.5px solid;
+  display:flex;align-items:center;gap:9px;
+}
+.qr-label{font-size:12px;font-weight:500;}
+.qr-desc{font-size:10px;margin-top:1px;line-height:1.3;}
+.qr-score{font-size:18px;font-weight:700;font-family:'DM Mono',monospace;}
+
+/* PROGRESS */
+.prog-area{background:var(--surface);border:0.5px solid var(--border);border-top:none;padding:13px 14px;display:none;}
+.prog-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.prog-title{font-size:12px;font-weight:500;color:var(--text);}
+.prog-count{font-size:11px;color:var(--gold);font-family:'DM Mono',monospace;}
+.prog-track{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-bottom:10px;}
+.prog-fill{height:100%;background:linear-gradient(to right,var(--gold),var(--teal));border-radius:2px;transition:width .5s ease;width:0%;}
+.steps{display:flex;flex-direction:column;gap:5px;}
+.step{display:flex;align-items:center;gap:8px;padding:5px 0;}
+.step-icon{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;}
+.step-icon.done{background:rgba(62,207,168,.2);color:var(--teal);}
+.step-icon.active{background:rgba(249,199,79,.15);color:var(--gold);animation:pulse 1.2s infinite;}
+.step-icon.pending{background:rgba(255,255,255,.05);color:var(--dim);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.step-text{font-size:11px;}
+.step-text.done{color:var(--muted);}
+.step-text.active{color:var(--text);}
+.step-text.pending{color:var(--dim);}
+
+/* RESULTS */
+.results-area{background:var(--surface);border:0.5px solid var(--border);border-top:none;display:none;border-radius:0 0 16px 16px;}
+.results-header{padding:9px 14px;border-bottom:0.5px solid var(--border);}
+.rh-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.results-count{font-size:12px;font-weight:500;color:var(--text);}
+.filter-tabs{display:flex;gap:4px;}
+.ftab{
+  font-size:10px;padding:3px 8px;border-radius:20px;
+  border:0.5px solid rgba(255,255,255,.12);color:var(--dim);
+  cursor:pointer;background:transparent;font-family:'DM Mono',monospace;transition:all .15s;
+}
+.ftab.on{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:500;}
+.rh-note{font-size:9px;color:var(--dim);display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;}
+.rh-pip{width:4px;height:4px;border-radius:50%;background:var(--gold);}
+.prospect-list{padding:8px 14px 14px;}
+
+/* PROSPECT ROW */
+.prow{
+  background:rgba(255,255,255,.04);border:0.5px solid rgba(255,255,255,.1);
+  border-radius:12px;margin-bottom:8px;overflow:hidden;cursor:pointer;transition:all .15s;
+  animation:slideIn .3s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.prow:hover{border-color:rgba(255,255,255,.2);}
+.prow.open{border-color:var(--gold);}
+.prow.enriching{opacity:.6;border-color:rgba(249,199,79,.2);}
+.row-top{padding:10px 12px;display:flex;align-items:center;gap:9px;}
+.row-avatar{
+  width:36px;height:36px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#fff;flex-shrink:0;font-family:'DM Mono',monospace;
+}
+.row-avatar.spin{animation:spin .8s linear infinite;}
+.row-info{flex:1;min-width:0;}
+.row-name{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row-sub{font-size:10px;color:var(--dim);margin-top:1px;font-family:'DM Mono',monospace;}
+.row-bars{display:flex;gap:5px;margin-top:5px;align-items:center;}
+.bar-lbl{font-size:8px;color:var(--dim);width:24px;flex-shrink:0;}
+.bar-track{flex:1;height:3px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.07);}
+.bar-fill{height:100%;border-radius:2px;transition:width .6s ease;}
+.row-score{font-size:9px;font-weight:500;white-space:nowrap;margin-left:2px;font-family:'DM Mono',monospace;}
+.row-right{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.grade-pill{
+  width:27px;height:27px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;border:1.5px solid;font-family:'DM Mono',monospace;
+}
+.chev{font-size:11px;color:var(--dim);transition:transform .2s;line-height:1;}
+.open .chev{transform:rotate(180deg);}
+.slice-badge{font-size:9px;padding:1px 5px;border-radius:20px;font-weight:500;font-family:'DM Mono',monospace;}
+.badge-on{background:rgba(255,79,79,.12);color:#FF6B6B;border:0.5px solid rgba(255,79,79,.25);}
+.badge-off{background:rgba(62,207,168,.1);color:var(--teal);border:0.5px solid rgba(62,207,168,.25);}
+.enriching-tag{font-size:9px;color:var(--gold);font-family:'DM Mono',monospace;animation:pulse 1s infinite;}
+
+/* SCORECARD */
+.scorecard{display:none;border-top:0.5px solid rgba(255,255,255,.1);}
+.open .scorecard{display:block;}
+.sc-sec{padding:10px 12px;border-bottom:0.5px solid rgba(255,255,255,.08);}
+.sec-lbl{
+  font-size:9px;color:var(--dim);text-transform:uppercase;
+  letter-spacing:.9px;margin-bottom:8px;display:flex;align-items:center;gap:5px;
+  font-family:'DM Mono',monospace;
+}
+.fin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+.fin-card{background:rgba(255,255,255,.04);border-radius:8px;padding:8px 10px;border:0.5px solid rgba(255,255,255,.08);}
+.fin-lbl{font-size:9px;color:var(--dim);margin-bottom:2px;font-family:'DM Mono',monospace;}
+.fin-val{font-size:13px;font-weight:500;color:var(--text);}
+.fin-val.gold{color:var(--gold);}.fin-val.teal{color:var(--teal);}.fin-val.purple{color:var(--purple);}
+.fin-sub{font-size:8px;color:var(--dim);margin-top:2px;font-family:'DM Mono',monospace;}
+.signal-list{display:flex;flex-direction:column;gap:4px;margin-top:7px;}
+.signal{display:flex;align-items:flex-start;gap:5px;font-size:10px;color:var(--muted);}
+.sig-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.team-list{display:flex;flex-direction:column;gap:6px;}
+.team-member{
+  display:flex;align-items:center;gap:8px;padding:7px 10px;
+  background:rgba(255,255,255,.04);border-radius:8px;border:0.5px solid rgba(255,255,255,.08);
+}
+.tm-av{
+  width:30px;height:30px;border-radius:50%;background:var(--navy);
+  border:1px solid rgba(249,199,79,.3);display:flex;align-items:center;
+  justify-content:center;font-size:10px;font-weight:500;color:var(--gold);
+  flex-shrink:0;font-family:'DM Mono',monospace;
+}
+.tm-info{flex:1;min-width:0;}
+.tm-name{font-size:12px;font-weight:500;color:var(--text);}
+.tm-meta{font-size:10px;color:var(--muted);margin-top:1px;}
+.tm-contact{font-size:10px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'DM Mono',monospace;}
+.role-tag{font-size:8px;padding:2px 6px;border-radius:20px;flex-shrink:0;font-family:'DM Mono',monospace;}
+.r-own{background:rgba(249,199,79,.12);color:var(--gold);border:0.5px solid rgba(249,199,79,.2);}
+.r-gm{background:rgba(155,143,255,.1);color:var(--purple);border:0.5px solid rgba(155,143,255,.2);}
+.r-chef{background:rgba(232,107,170,.08);color:#E86BAA;border:0.5px solid rgba(232,107,170,.2);}
+.r-staff{background:rgba(255,255,255,.06);color:var(--muted);border:0.5px solid rgba(255,255,255,.1);}
+.conf-tag{font-size:8px;padding:1px 5px;border-radius:20px;flex-shrink:0;}
+.c-hi{background:rgba(62,207,168,.12);color:var(--teal);}
+.c-md{background:rgba(249,199,79,.1);color:var(--gold);}
+.c-lo{background:rgba(255,255,255,.06);color:var(--dim);}
+.copy-btn{
+  width:22px;height:22px;border-radius:5px;background:rgba(255,255,255,.06);
+  border:0.5px solid rgba(255,255,255,.12);color:var(--dim);cursor:pointer;
+  font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;
+}
+.copy-btn:hover{border-color:var(--gold);color:var(--gold);}
+.score-bars{display:flex;flex-direction:column;gap:5px;}
+.score-row{display:flex;align-items:center;gap:7px;}
+.score-lbl{font-size:9px;color:var(--dim);width:72px;flex-shrink:0;font-family:'DM Mono',monospace;}
+.score-track{flex:1;height:3px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden;}
+.score-fill{height:100%;border-radius:2px;}
+.score-num{font-size:9px;color:var(--muted);width:22px;text-align:right;flex-shrink:0;font-family:'DM Mono',monospace;}
+.src-list{display:flex;flex-direction:column;gap:3px;}
+.src-item{display:flex;align-items:flex-start;gap:5px;font-size:10px;color:var(--muted);}
+.src-ok{color:var(--teal);flex-shrink:0;}
+.note-text{font-size:11px;color:var(--muted);line-height:1.55;}
+.action-row{padding:9px 12px;display:flex;gap:6px;}
+.act-btn{
+  flex:1;height:30px;border-radius:8px;
+  border:0.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);
+  font-size:10px;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;
+}
+.act-btn:hover{border-color:rgba(249,199,79,.4);color:var(--gold);}
+.act-btn.pri{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:600;font-family:'Syne',sans-serif;}
+
+/* ERROR */
+.err-box{
+  background:rgba(255,79,79,.09);border:0.5px solid rgba(255,79,79,.3);
+  border-radius:9px;padding:10px 13px;margin:8px 0;display:none;
+}
+.err-title{font-size:12px;font-weight:500;color:#FF6B6B;margin-bottom:3px;}
+.err-body{font-size:11px;color:rgba(255,107,107,.7);line-height:1.5;word-break:break-all;}
+
+/* EMPTY */
+.empty-state{
+  background:var(--surface);border:0.5px solid var(--border);border-top:none;
+  border-radius:0 0 16px 16px;padding:30px 14px;text-align:center;color:var(--dim);font-size:13px;line-height:1.75;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <circle cx="10" cy="10" r="8" fill="#1C0A2E"/>
+          <circle cx="10" cy="10" r="5.5" fill="#E24B4A"/>
+          <circle cx="10" cy="10" r="3" fill="#F9C74F"/>
+          <circle cx="7.5" cy="8.5" r="1" fill="#993C1D"/>
+          <circle cx="12" cy="8" r=".8" fill="#1D9E75"/>
+          <circle cx="11.5" cy="12" r="1" fill="#993C1D"/>
+          <circle cx="8" cy="12.5" r=".8" fill="#7F77DD"/>
+          <circle cx="15" cy="15" r="3" fill="#1C0A2E" stroke="#F9C74F" stroke-width="1.2"/>
+          <path d="M13.8 15L14.8 16L16.3 14.2" stroke="#F9C74F" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="logo-text">Pie<span>Spy</span></div>
+    </div>
+    <div class="tagline">Pizza prospector for Slice</div>
+    <div class="rainbow">
+      <div class="rb" style="background:#FF4F4F;"></div><div class="rb" style="background:#FF8C42;"></div>
+      <div class="rb" style="background:#F9C74F;"></div><div class="rb" style="background:#5DCAA5;"></div>
+      <div class="rb" style="background:#7F77DD;"></div><div class="rb" style="background:#D4537E;"></div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-panel">
+    <div class="input-row">
+      <input type="text" class="city-input" id="cityInput"
+        placeholder="City, zip, or 'pizza spots near downtown Naples'...">
+      <button class="loc-btn" id="locBtn" onclick="useLocation()" title="Use my current location">📍</button>
+      <button class="hunt-btn" id="huntBtn" onclick="startHunt()">Hunt</button>
+    </div>
+    <div class="input-hint">
+      <div class="hint-dot"></div>
+      <span>Try: "33904" · "Fort Myers" · "pizza places near Cape Coral" · or tap 📍</span>
+    </div>
+    <div class="quick-cities">
+      <button class="qc" onclick="go(this)">Cape Coral FL</button>
+      <button class="qc" onclick="go(this)">Fort Myers FL</button>
+      <button class="qc" onclick="go(this)">Naples FL</button>
+      <button class="qc" onclick="go(this)">Sarasota FL</button>
+      <button class="qc" onclick="go(this)">Bradenton FL</button>
+    </div>
+  </div>
+
+  <!-- SLIDER CARD -->
+  <div class="slider-card">
+    <div class="sc-title">Pie matrix — score any prospect manually</div>
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">⚡ Switch speed<span class="slider-desc">How fast will they switch?</span></span>
+        <span class="slider-val" id="speedVal">50</span>
+      </div>
+      <input type="range" id="speedRange" min="0" max="100" step="1" value="50">
+    </div>
+    <div class="slider-row" style="margin-bottom:0;">
+      <div class="slider-header">
+        <span class="slider-label">⭐ Customer value<span class="slider-desc">How valuable to Slice?</span></span>
+        <span class="slider-val" id="fitVal">50</span>
+      </div>
+      <input type="range" id="fitRange" min="0" max="100" step="1" value="50">
+    </div>
+    <div class="matrix-section">
+      <div class="matrix-header">
+        <span class="matrix-title">The pie matrix</span>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--teal);"></div>Hot slice</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--gold);"></div>Golden crust</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--purple);"></div>Quick bite</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--red);"></div>Cold dough</div>
+        </div>
+      </div>
+      <div class="matrix-grid">
+        <div class="y-label">Speed ↑</div>
+        <div class="quad-area" id="matrixArea">
+          <div class="quad q-tl"><span class="q-name">Hot slice</span><span class="q-sub">Call today</span></div>
+          <div class="quad q-tr"><span class="q-name">Golden crust</span><span class="q-sub">Nurture</span></div>
+          <div class="quad q-bl"><span class="q-name">Quick bite</span><span class="q-sub">Brief pitch</span></div>
+          <div class="quad q-br"><span class="q-name">Cold dough</span><span class="q-sub">Monitor</span></div>
+          <div class="div-h"></div><div class="div-v"></div>
+          <div class="solo-dot" id="soloDot" style="background:var(--gold);">?</div>
+        </div>
+        <div class="x-label">Value (fit) →</div>
+      </div>
+      <div class="quad-result" id="quadResult" style="background:rgba(249,199,79,.08);border-color:rgba(249,199,79,.25);">
+        <div style="flex:1;">
+          <div class="qr-label" id="quadName" style="color:var(--gold);">Medium opportunity</div>
+          <div class="qr-desc" id="quadDesc" style="color:rgba(249,199,79,.6);">Drag sliders to score a prospect</div>
+        </div>
+        <div class="qr-score" id="quadScore" style="color:var(--gold);">50</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="prog-area" id="progArea">
+    <div class="prog-top">
+      <div class="prog-title" id="progTitle">Starting search...</div>
+      <div class="prog-count" id="progCount"></div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    <div class="steps" id="stepsContainer"></div>
+    <div class="err-box" id="errBox"><div class="err-title">Error</div><div class="err-body" id="errMsg"></div></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-area" id="resultsArea">
+    <div class="results-header">
+      <div class="rh-top">
+        <div class="results-count" id="resultsCount">—</div>
+        <div class="filter-tabs">
+          <button class="ftab on" onclick="filterGrade('all',this)">All</button>
+          <button class="ftab" onclick="filterGrade('A',this)">A</button>
+          <button class="ftab" onclick="filterGrade('B',this)">B</button>
+          <button class="ftab" onclick="filterGrade('C',this)">C</button>
+          <button class="ftab" onclick="filterGrade('D',this)">D</button>
+        </div>
+      </div>
+      <div class="rh-note"><div class="rh-pip"></div><span>Highest combined value × speed first — #1 = first call</span></div>
+    </div>
+    <div class="prospect-list" id="prospectList"></div>
+  </div>
+
+  <div class="empty-state" id="emptyState">
+    <div style="font-size:26px;margin-bottom:10px;">🍕</div>
+    Type a city, zip code, or anything like<br>
+    <em>"pizza spots near downtown Naples"</em><br>
+    or tap 📍 to use your current location.<br><br>
+    <span style="color:rgba(240,235,248,.4);font-size:12px;">
+      PieSpy runs a 3-step search pipeline:<br>
+      find → verify → enrich each prospect individually
+    </span>
+  </div>
+
+</div>
+<script>
+/* ── QUADRANT CONFIG ── */
+const QD = {
+  HS:{ name:'Hot slice',    desc:'High value + switching fast — call today',  bg:'rgba(29,158,117,.1)',  bc:'rgba(62,207,168,.3)',   nc:'#3ECFA8', dc:'rgba(62,207,168,.65)',  color:'#3ECFA8' },
+  GC:{ name:'Golden crust', desc:'High value, not ready yet — nurture them',  bg:'rgba(249,199,79,.08)', bc:'rgba(249,199,79,.25)',  nc:'#F9C74F', dc:'rgba(249,199,79,.65)',  color:'#F9C74F' },
+  QB:{ name:'Quick bite',   desc:'Switching fast but low value — brief pitch', bg:'rgba(155,143,255,.07)',bc:'rgba(155,143,255,.2)',  nc:'#9B8FFF', dc:'rgba(155,143,255,.6)',  color:'#9B8FFF' },
+  CD:{ name:'Cold dough',   desc:'Low value + not ready — monitor for triggers',bg:'rgba(255,79,79,.07)', bc:'rgba(255,79,79,.2)',   nc:'#FF4F4F', dc:'rgba(255,79,79,.6)',    color:'#FF4F4F' },
+};
+function getQD(f,s){ return f>=50&&s>=50?QD.HS : f>=50?QD.GC : s>=50?QD.QB : QD.CD; }
+function dotColor(q){ return {'Hot Slice':'#3ECFA8','Golden Crust':'#F9C74F','Quick Bite':'#9B8FFF','Cold Dough':'#FF4F4F'}[q]||'#888'; }
+function gradeStyle(g){ return {A:{bg:'rgba(62,207,168,.15)',c:'#3ECFA8',bc:'rgba(62,207,168,.35)'},B:{bg:'rgba(249,199,79,.15)',c:'#F9C74F',bc:'rgba(249,199,79,.35)'},C:{bg:'rgba(155,143,255,.12)',c:'#9B8FFF',bc:'rgba(155,143,255,.3)'},D:{bg:'rgba(255,79,79,.1)',c:'#FF4F4F',bc:'rgba(255,79,79,.3)'}}[g]||{}; }
+function roleClass(r){ return {'Owner':'r-own','Co-Owner':'r-own','GM':'r-gm','Chef':'r-chef','Manager':'r-gm'}[r]||'r-staff'; }
+function confClass(c){ return c==='high'||c==='verified'?'c-hi':c==='medium'?'c-md':'c-lo'; }
+function initials(n){ if(!n||n==='Unknown')return'??'; return n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+function score(p){ return Math.round(((p.fit_score||0)*0.55)+((p.speed_score||0)*0.45)); }
+
+/* ── SLIDERS ── */
+function updateMatrix(){
+  const s=+document.getElementById('speedRange').value, f=+document.getElementById('fitRange').value;
+  document.getElementById('speedVal').textContent=s;
+  document.getElementById('fitVal').textContent=f;
+  const A=document.getElementById('matrixArea'), D=document.getElementById('soloDot');
+  const W=A.offsetWidth||300, H=A.offsetHeight||164, dz=22;
+  D.style.left=Math.round((f/100)*(W-dz))+'px';
+  D.style.top=Math.round((1-s/100)*(H-dz))+'px';
+  const q=getQD(f,s), sc=Math.round((f*0.55)+(s*0.45));
+  D.style.background=q.color;
+  const qr=document.getElementById('quadResult');
+  qr.style.background=q.bg; qr.style.borderColor=q.bc;
+  document.getElementById('quadName').style.color=q.nc; document.getElementById('quadName').textContent=q.name;
+  document.getElementById('quadDesc').style.color=q.dc; document.getElementById('quadDesc').textContent=q.desc;
+  document.getElementById('quadScore').style.color=q.nc; document.getElementById('quadScore').textContent=sc;
+}
+document.getElementById('speedRange').addEventListener('input',updateMatrix);
+document.getElementById('fitRange').addEventListener('input',updateMatrix);
+updateMatrix();
+
+/* ── MATRIX DOTS ── */
+function plotDot(p, idx){
+  const existing = document.getElementById('pd-'+idx);
+  if(existing) existing.remove();
+  const A=document.getElementById('matrixArea');
+  const f=Math.max(5,Math.min(93,p.fit_score||50)), s=Math.max(5,Math.min(93,p.speed_score||50));
+  const W=A.offsetWidth||300, H=A.offsetHeight||164, dz=17;
+  const d=document.createElement('div');
+  d.className='p-dot'; d.id='pd-'+idx;
+  d.style.left=Math.round((f/100)*(W-dz))+'px';
+  d.style.top=Math.round((1-s/100)*(H-dz))+'px';
+  d.style.background=dotColor(p.quadrant);
+  d.textContent=idx+1;
+  d.onclick=e=>{e.stopPropagation();selectP(idx);};
+  A.appendChild(d);
+}
+function selectP(i){
+  document.querySelectorAll('.p-dot').forEach(d=>d.classList.remove('sel'));
+  const dot=document.getElementById('pd-'+i); if(dot)dot.classList.add('sel');
+  const p=allP[i];
+  document.getElementById('speedRange').value=p.speed_score||50;
+  document.getElementById('fitRange').value=p.fit_score||50;
+  updateMatrix();
+  const row=document.getElementById('pr-'+i);
+  if(row){row.scrollIntoView({behavior:'smooth',block:'nearest'}); if(!row.classList.contains('open'))row.classList.add('open');}
+}
+
+/* ── GEOLOCATION ── */
+function useLocation(){
+  const btn=document.getElementById('locBtn');
+  if(!navigator.geolocation){ alert('Geolocation not supported by this browser.'); return; }
+  btn.classList.add('loading'); btn.textContent='🔄';
+  navigator.geolocation.getCurrentPosition(
+    pos=>{
+      btn.classList.remove('loading'); btn.textContent='📍';
+      document.getElementById('cityInput').value='Using your location...';
+      startHunt(pos.coords.latitude, pos.coords.longitude);
+    },
+    err=>{
+      btn.classList.remove('loading'); btn.textContent='📍';
+      alert('Could not get your location. Please type a city or zip code.');
+    },
+    { timeout:10000, maximumAge:60000 }
+  );
+}
+
+/* ── STATE ── */
+let allP = [];
+let currentFilter = 'all';
+
+function go(b){ document.getElementById('cityInput').value=b.textContent; startHunt(); }
+
+/* ── PROGRESS UI ── */
+const STEPS_DEF = [
+  { id:'resolve',  label:'Understanding your location...' },
+  { id:'discover', label:'Finding pizza restaurants in area...' },
+  { id:'enrich',   label:'Researching each prospect...' },
+  { id:'rank',     label:'Ranking by value × speed...' },
+];
+function renderSteps(activeId){
+  const c=document.getElementById('stepsContainer');
+  let passed=true;
+  c.innerHTML=STEPS_DEF.map(s=>{
+    const isDone = passed && s.id !== activeId;
+    const isActive = s.id === activeId;
+    if(isActive) passed=false;
+    const cls = isDone?'done':isActive?'active':'pending';
+    const icon = isDone?'✓':isActive?'◌':'·';
+    return `<div class="step"><div class="step-icon ${cls}">${icon}</div><div class="step-text ${cls}">${s.label}</div></div>`;
+  }).join('');
+}
+function setPct(p){ document.getElementById('progFill').style.width=Math.min(100,p)+'%'; }
+function showErr(msg){ const b=document.getElementById('errBox'); b.style.display='block'; document.getElementById('errMsg').textContent=msg; }
+
+/* ── MAIN HUNT ── */
+async function startHunt(lat, lng){
+  const rawInput = document.getElementById('cityInput').value.trim();
+  if(!rawInput && !lat) return;
+
+  // Reset
+  allP=[];
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('resultsArea').style.display='none';
+  document.getElementById('errBox').style.display='none';
+  document.getElementById('prospectList').innerHTML='';
+  document.querySelectorAll('.p-dot').forEach(d=>d.remove());
+  document.getElementById('progArea').style.display='block';
+  document.getElementById('progCount').textContent='';
+  setPct(3);
+  renderSteps('resolve');
+
+  const btn=document.getElementById('huntBtn'); btn.disabled=true; btn.textContent='Hunting...';
+
+  try {
+    /* ── STEP 1: RESOLVE LOCATION ── */
+    document.getElementById('progTitle').textContent='Understanding your location...';
+    renderSteps('resolve');
+    setPct(8);
+
+    const resolveBody = lat ? { lat, lng } : { input: rawInput };
+    const resolveRes = await fetch('/api/resolve', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(resolveBody) });
+    const resolveData = await resolveRes.json();
+
+    if(!resolveData.valid){
+      throw new Error(resolveData.error || `Could not understand "${rawInput}". Try "Cape Coral FL" or a zip code.`);
+    }
+
+    const { city, state, display } = resolveData;
+    document.getElementById('cityInput').value = display;
+    document.getElementById('progTitle').textContent=`Searching ${display}...`;
+
+    /* ── STEP 2: DISCOVER ── */
+    renderSteps('discover');
+    setPct(18);
+
+    const discoverRes = await fetch('/api/discover', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ city, state }) });
+    const discoverData = await discoverRes.json();
+
+    if(discoverData.error) throw new Error('Discovery error: ' + discoverData.error);
+    const restaurants = discoverData.restaurants || [];
+    if(restaurants.length === 0) throw new Error(`No independent pizza restaurants found in ${display}. Try a nearby city.`);
+
+    document.getElementById('progTitle').textContent=`Found ${restaurants.length} restaurants — researching each one...`;
+    document.getElementById('progCount').textContent=`0 / ${restaurants.length}`;
+    renderSteps('enrich');
+    setPct(25);
+
+    // Show results area early so prospects appear progressively
+    document.getElementById('resultsArea').style.display='block';
+    document.getElementById('resultsCount').textContent=`Enriching ${restaurants.length} prospects in ${display}...`;
+
+    // Pre-size allP to avoid sparse array indexOf issues
+    allP = new Array(restaurants.length).fill(null);
+    // Add placeholder rows immediately
+    restaurants.forEach((r, i) => addPlaceholderRow(r.name, i));
+
+    /* ── STEP 3: ENRICH IN PARALLEL BATCHES OF 3 ── */
+    let enriched = 0;
+    const BATCH = 3;
+
+    for(let i=0; i<restaurants.length; i+=BATCH){
+      const batch = restaurants.slice(i, i+BATCH);
+      const promises = batch.map((r, bi) => enrichOne(r, i+bi, restaurants.length));
+      await Promise.allSettled(promises);
+      enriched = Math.min(i+BATCH, restaurants.length);
+      document.getElementById('progCount').textContent=`${enriched} / ${restaurants.length}`;
+      setPct(25 + Math.round((enriched/restaurants.length)*65));
+    }
+
+    /* ── STEP 4: RANK ── */
+    renderSteps('rank');
+    setPct(95);
+    document.getElementById('progTitle').textContent='Ranking and sorting...';
+
+    // Sort and re-render
+    allP.sort((a,b)=>score(b)-score(a));
+    renderList(allP);
+    allP.forEach((p,i)=>plotDot(p,i));
+
+    setPct(100);
+    await new Promise(r=>setTimeout(r,300));
+
+    document.getElementById('progArea').style.display='none';
+    document.getElementById('resultsCount').textContent=`${allP.length} prospects — ${display}`;
+
+  } catch(err){
+    setPct(100);
+    showErr(err.message);
+    document.getElementById('progTitle').textContent='Search failed';
+    if(allP.length>0){
+      document.getElementById('resultsArea').style.display='block';
+    } else {
+      document.getElementById('emptyState').style.display='block';
+    }
+  }
+
+  btn.disabled=false; btn.textContent='Hunt';
+}
+
+async function enrichOne(restaurant, idx, total){
+  try {
+    const res = await fetch('/api/enrich', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ name: restaurant.name, address: restaurant.address, city_state: restaurant.city_state })
+    });
+    const data = await res.json();
+
+    if(data.error || !data.restaurant_name){
+      // Mark as failed but keep in list
+      updateRowFailed(idx, restaurant.name, data.error || 'No data returned');
+      return;
+    }
+
+    // Store and update UI
+    allP[idx] = data;
+    updateRowWithData(idx, data);
+    plotDot(data, idx);
+
+  } catch(err){
+    updateRowFailed(idx, restaurant.name, 'Network error: ' + err.message);
+  }
+}
+
+/* ── ROW RENDERING ── */
+function addPlaceholderRow(name, idx){
+  const list = document.getElementById('prospectList');
+  // Remove existing if any
+  const existing = document.getElementById('pr-'+idx);
+  if(existing) existing.remove();
+
+  const row = document.createElement('div');
+  row.className='prow enriching'; row.id='pr-'+idx;
+  row.innerHTML=`<div class="row-top">
+    <div class="row-avatar spin" style="background:#333;">⟳</div>
+    <div class="row-info">
+      <div class="row-name">${name}</div>
+      <div class="row-sub">Researching...</div>
+    </div>
+    <div class="row-right"><span class="enriching-tag">searching</span></div>
+  </div>`;
+  list.appendChild(row);
+}
+
+function updateRowFailed(idx, name, errMsg){
+  const row = document.getElementById('pr-'+idx);
+  if(!row) return;
+  row.classList.remove('enriching');
+  row.innerHTML=`<div class="row-top">
+    <div class="row-avatar" style="background:#333;">?</div>
+    <div class="row-info">
+      <div class="row-name">${name}</div>
+      <div class="row-sub" style="color:rgba(255,79,79,.5);">${errMsg}</div>
+    </div>
+  </div>`;
+}
+
+function updateRowWithData(idx, p, displayRank){
+  const row = document.getElementById('pr-'+idx);
+  if(!row) return;
+  row.classList.remove('enriching');
+  row.onclick=()=>{row.classList.toggle('open');selectP(idx);};
+  const c=score(p), g=gradeStyle(p.grade), dco=dotColor(p.quadrant);
+  const fin=p.financials||{}, team=p.team||[];
+
+  const trigHtml=(p.triggers||[]).slice(0,4).map(t=>`<div class="signal"><div class="sig-dot" style="background:var(--red);"></div><span>${t}</span></div>`).join('');
+  const revHtml=(fin.revenue_signals||[]).map(s=>`<div class="signal"><div class="sig-dot" style="background:var(--purple);"></div><span>${s}</span></div>`).join('');
+  const srcHtml=(p.sources_searched||[]).slice(0,6).map(s=>`<div class="src-item"><span class="src-ok">✓</span><span>${s}</span></div>`).join('');
+  const u=p.upcoming_signals||{};
+  let upcomingHtml='';
+  if(u.new_ownership||u.new_location_planned||u.permit_activity){
+    const items=[];
+    if(u.new_ownership)items.push(`<div class="signal" style="background:rgba(249,199,79,.08);padding:5px 7px;border-radius:6px;border:0.5px solid rgba(249,199,79,.2);"><div class="sig-dot" style="background:var(--gold);margin-top:0;width:6px;height:6px;"></div><span style="color:var(--gold);font-weight:500;">New ownership${u.new_ownership_detail?' — '+u.new_ownership_detail:''}</span></div>`);
+    if(u.new_location_planned)items.push(`<div class="signal" style="background:rgba(62,207,168,.08);padding:5px 7px;border-radius:6px;border:0.5px solid rgba(62,207,168,.2);"><div class="sig-dot" style="background:var(--teal);margin-top:0;width:6px;height:6px;"></div><span style="color:var(--teal);font-weight:500;">New location${u.new_location_detail?' — '+u.new_location_detail:''}</span></div>`);
+    if(u.permit_activity)items.push(`<div class="signal" style="background:rgba(155,143,255,.08);padding:5px 7px;border-radius:6px;border:0.5px solid rgba(155,143,255,.2);"><div class="sig-dot" style="background:var(--purple);margin-top:0;width:6px;height:6px;"></div><span style="color:var(--purple);font-weight:500;">Permit activity${u.permit_detail?' — '+u.permit_detail:''}</span></div>`);
+    upcomingHtml=`<div class="sc-sec"><div class="sec-lbl">🚨 Upcoming signals</div><div class="signal-list" style="gap:5px;">${items.join('')}</div></div>`;
+  }
+  const teamHtml=team.map(m=>{
+    const cc=m.cell?`<button class="copy-btn" onclick="event.stopPropagation();copyVal('${m.cell}',this)" title="Copy">⎘</button>`:'';
+    const ec=m.email?`<button class="copy-btn" onclick="event.stopPropagation();copyVal('${m.email}',this)" title="Copy">⎘</button>`:'';
+    const ct=[m.cell,m.email,m.linkedin].filter(Boolean).join(' · ')||'Not found in public records';
+    return`<div class="team-member">
+      <div class="tm-av">${initials(m.name)}</div>
+      <div class="tm-info">
+        <div class="tm-name">${m.name||'Unknown'}</div>
+        <div class="tm-meta">${m.role||'Staff'}${m.source?' · via '+m.source:''}</div>
+        <div class="tm-contact">${ct}</div>
+      </div>
+      <span class="role-tag ${roleClass(m.role)}">${m.role||'Staff'}</span>
+      <span class="conf-tag ${confClass(m.confidence)}">${m.confidence==='high'||m.confidence==='verified'?'Verified':m.confidence==='medium'?'Likely':'Possible'}</span>
+      ${cc}${ec}
+    </div>`;
+  }).join('');
+
+  row.innerHTML=`
+    <div class="row-top">
+      <div class="row-avatar" style="background:${dco};">${displayRank||idx+1}</div>
+      <div class="row-info">
+        <div class="row-name">${p.restaurant_name}</div>
+        <div class="row-sub">${p.city_state||''} · ${p.google_rating?p.google_rating+'★ ':''}${p.review_count?p.review_count+' reviews':''}</div>
+        <div class="row-bars">
+          <span class="bar-lbl">Fit</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${p.fit_score||0}%;background:linear-gradient(to right,var(--red),var(--purple),var(--teal));"></div></div>
+          <span class="bar-lbl">Speed</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${p.speed_score||0}%;background:linear-gradient(to right,var(--red),var(--gold),var(--teal));"></div></div>
+          <span class="row-score" style="color:${dco};">${c}pts</span>
+        </div>
+      </div>
+      <div class="row-right">
+        ${p.is_slice_customer?'<span class="slice-badge badge-on">On Slice</span>':'<span class="slice-badge badge-off">Not on Slice</span>'}
+        <div class="grade-pill" style="background:${g.bg};color:${g.c};border-color:${g.bc};">${p.grade}</div>
+        <span class="chev">▾</span>
+      </div>
+    </div>
+    <div class="scorecard">
+      <div class="sc-sec">
+        <div class="sec-lbl">📊 Financial intelligence</div>
+        <div class="fin-grid">
+          <div class="fin-card"><div class="fin-lbl">Avg ticket</div><div class="fin-val gold">${fin.avg_ticket||'—'}</div><div class="fin-sub">per order</div></div>
+          <div class="fin-card"><div class="fin-lbl">Monthly revenue</div><div class="fin-val teal">${fin.est_monthly_revenue||'—'}</div><div class="fin-sub">${fin.revenue_confidence||'—'} confidence</div></div>
+          <div class="fin-card"><div class="fin-lbl">Annual revenue</div><div class="fin-val">${fin.est_annual_revenue||'—'}</div></div>
+          <div class="fin-card"><div class="fin-lbl">Slice annual value</div><div class="fin-val purple">${fin.slice_annual_value||'—'}</div><div class="fin-sub">at 7%</div></div>
+        </div>
+        ${revHtml?`<div class="signal-list">${revHtml}</div>`:''}
+      </div>
+      <div class="sc-sec">
+        <div class="sec-lbl">👥 Ownership &amp; team</div>
+        <div class="team-list">${teamHtml||'<div style="font-size:11px;color:var(--dim);">No contacts found in public records</div>'}</div>
+        ${p.business_phone?`<div style="margin-top:7px;background:rgba(255,255,255,.04);border-radius:8px;padding:7px 10px;border:0.5px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;">
+          <div><div style="font-size:8px;color:var(--dim);margin-bottom:1px;font-family:'DM Mono',monospace;">Business phone</div>
+          <div style="font-size:12px;font-weight:500;font-family:'DM Mono',monospace;">${p.business_phone}</div></div>
+          <button class="copy-btn" onclick="event.stopPropagation();copyVal('${p.business_phone}',this)">⎘</button>
+        </div>`:''}
+        <div style="margin-top:6px;background:rgba(255,255,255,.04);border-radius:8px;padding:7px 10px;border:0.5px solid rgba(255,255,255,.1);">
+          <div style="font-size:8px;color:var(--dim);margin-bottom:1px;font-family:'DM Mono',monospace;">Best time to call</div>
+          <div style="font-size:11px;font-weight:500;color:var(--gold);">${p.best_time_to_call||'Weekday 2–4 PM'}</div>
+        </div>
+      </div>
+      <div class="sc-sec">
+        <div class="sec-lbl">🎯 Score · <span style="color:${dco};font-size:9px;">${p.quadrant}</span></div>
+        <div class="score-bars">
+          <div class="score-row"><span class="score-lbl">Slice fit</span><div class="score-track"><div class="score-fill" style="width:${p.fit_score||0}%;background:linear-gradient(to right,var(--red),var(--purple),var(--teal));"></div></div><span class="score-num">${p.fit_score||0}</span></div>
+          <div class="score-row"><span class="score-lbl">Switch speed</span><div class="score-track"><div class="score-fill" style="width:${p.speed_score||0}%;background:linear-gradient(to right,var(--red),var(--gold),var(--teal));"></div></div><span class="score-num">${p.speed_score||0}</span></div>
+          <div class="score-row"><span class="score-lbl">Combined</span><div class="score-track"><div class="score-fill" style="width:${c}%;background:${dco};"></div></div><span class="score-num">${c}</span></div>
+        </div>
+      </div>
+      ${trigHtml?`<div class="sc-sec"><div class="sec-lbl">⚡ Trigger signals</div><div class="signal-list">${trigHtml}</div></div>`:''}
+      ${upcomingHtml}
+      ${srcHtml?`<div class="sc-sec"><div class="sec-lbl">🔍 Sources searched</div><div class="src-list">${srcHtml}</div></div>`:''}
+      ${p.notes?`<div class="sc-sec"><div class="sec-lbl">📝 Analysis</div><div class="note-text">${p.notes}</div></div>`:''}
+      <div class="action-row">
+        <button class="act-btn" onclick="event.stopPropagation();">Dig deeper</button>
+        <button class="act-btn pri" onclick="event.stopPropagation();">Pitch strategy</button>
+      </div>
+    </div>`;
+}
+
+function renderList(prospects){
+  const list=document.getElementById('prospectList');
+  list.innerHTML='';
+  prospects.forEach((p, rank)=>{
+    if(!p||!p.restaurant_name) return;
+    // Find the original index in allP for stable row IDs
+    const origIdx = allP.findIndex(ap => ap && ap.restaurant_name === p.restaurant_name);
+    const idx = origIdx >= 0 ? origIdx : rank;
+    const row=document.createElement('div');
+    row.id='pr-'+idx;
+    row.className='prow';
+    list.appendChild(row);
+    updateRowWithData(idx, p, rank+1);
+  });
+}
+
+function filterGrade(grade, btn){
+  currentFilter=grade;
+  document.querySelectorAll('.ftab').forEach(b=>b.classList.remove('on')); btn.classList.add('on');
+  const filtered=grade==='all'?allP.filter(p=>p&&p.restaurant_name):allP.filter(p=>p&&p.grade===grade);
+  renderList(filtered);
+}
+
+function copyVal(val, btn){
+  navigator.clipboard&&navigator.clipboard.writeText(val).catch(()=>{});
+  const o=btn.textContent; btn.textContent='✓'; btn.style.color='var(--teal)';
+  setTimeout(()=>{btn.textContent=o;btn.style.color='';},1500);
+}
+
+document.getElementById('cityInput').addEventListener('keydown',e=>{if(e.key==='Enter')startHunt();});
+</script>
+</body>
+</html>
